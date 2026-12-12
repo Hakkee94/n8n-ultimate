@@ -1,0 +1,94 @@
+{
+  "ok": true,
+  "engine": "n8n",
+  "workflowCount": 6,
+  "checks": [
+    "n8n CLI import + publish and native JWT auth",
+    "n8n native negative and positive checks: 34",
+    "six workflows execute through n8n; verified cited support answer, urgency, CRM, invoice extraction and research sources",
+    "input validation, identical retry idempotency, 409 payload conflict",
+    "human approval exactly once and rejection creates no outbox action",
+    "engine outage, restart persistence, incident diagnosis and operator-initiated retry",
+    "SQLite run + approval + outbox survive server restart"
+  ],
+  "checksByWorkflow": {
+    "support": {
+      "status": "succeeded",
+      "durationMs": 74,
+      "outputKeys": [
+        "summary",
+        "ai",
+        "topic",
+        "intent",
+        "priority",
+        "draft",
+        "escalated",
+        "sources"
+      ]
+    },
+    "sales": {
+      "status": "succeeded",
+      "durationMs": 65,
+      "outputKeys": [
+        "summary",
+        "ai",
+        "lead",
+        "draft",
+        "notification"
+      ]
+    },
+    "documents": {
+      "status": "succeeded",
+      "durationMs": 58,
+      "outputKeys": [
+        "summary",
+        "ai",
+        "documentType",
+        "fields",
+        "valid",
+        "issues"
+      ]
+    },
+    "research": {
+      "status": "succeeded",
+      "durationMs": 45,
+      "outputKeys": [
+        "summary",
+        "ai",
+        "facts",
+        "assumptions",
+        "sources"
+      ]
+    },
+    "email": {
+      "status": "pending_approval",
+      "durationMs": 46,
+      "outputKeys": [
+        "summary",
+        "ai",
+        "category",
+        "priority",
+        "tasks",
+        "draft"
+      ]
+    },
+    "monitor": {
+      "status": "succeeded",
+      "durationMs": 40,
+      "outputKeys": [
+        "summary",
+        "ai",
+        "stats",
+        "incidents"
+      ]
+    }
+  },
+  "perf": {
+    "parallelRequests": 10,
+    "elapsedMs": 378,
+    "medianMs": 298,
+    "maxMs": 377,
+    "aiMode": "demo",
+    "sample": "single local support batch"
+  }
+}

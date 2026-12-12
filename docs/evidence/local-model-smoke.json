@@ -1,0 +1,27 @@
+{
+  "model": "Qwen2.5 1.5B Instruct Q4_K_M",
+  "runtime": "llama.cpp OpenAI-compatible localhost",
+  "hubEngine": "demo",
+  "standaloneProviderSmoke": true,
+  "paidCalls": 0,
+  "results": [
+    {
+      "workflow": "support",
+      "status": "pending_approval",
+      "mode": "ollama",
+      "tokens": 220
+    },
+    {
+      "workflow": "sales",
+      "status": "succeeded",
+      "mode": "demo",
+      "fallback": "Ответ модели не прошёл проверку схемы или сверку с источником."
+    },
+    {
+      "workflow": "email",
+      "status": "pending_approval",
+      "mode": "demo",
+      "fallback": "Ответ модели не прошёл проверку схемы или сверку с источником."
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.env
+.env.*
+!.env.example
+data/
+*.sqlite*
+coverage/
+*.log
+.DS_Store
+*.tsbuildinfo
+test-results/
+playwright-report/
+.local/

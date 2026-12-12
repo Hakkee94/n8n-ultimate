@@ -1,0 +1,6 @@
+FROM node:24-bookworm-slim
+WORKDIR /app
+COPY --chown=node:node server ./server
+RUN mkdir -p /app/data && chown node:node /app/data
+USER node
+ENTRYPOINT ["node","server/index.mjs"]

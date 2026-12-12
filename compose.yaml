@@ -1,0 +1,82 @@
+name: n8n-ultimate
+services:
+  hub:
+    build:
+      context: .
+      dockerfile: Dockerfile.server
+    environment:
+      PORT: "4310"
+      HUB_HOST: "0.0.0.0"
+      DB_PATH: /app/data/hub.sqlite
+      HUB_ENGINE: ${HUB_ENGINE:-n8n}
+      N8N_BASE_URL: http://n8n:5678
+      HUB_WEBHOOK_SECRET: ${HUB_WEBHOOK_SECRET:?Run node scripts/setup.mjs first}
+      AI_MODE: ${AI_MODE:-demo}
+      RESEARCH_LIVE: ${RESEARCH_LIVE:-false}
+      ALLOW_PAID_AI: ${ALLOW_PAID_AI:-false}
+      AI_MODEL: ${AI_MODEL:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - hub-data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4310/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 12s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.49.9
+    environment:
+      N8N_HOST: localhost
+      N8N_USER_FOLDER: /home/node
+      N8N_PORT: "5678"
+      N8N_PROTOCOL: http
+      N8N_SECURE_COOKIE: "false"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_TEMPLATES_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_DISABLED_MODULES: mcp-registry
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
+      N8N_BLOCK_FILE_ACCESS_TO_N8N_FILES: "true"
+      N8N_SSRF_PROTECTION_ENABLED: "true"
+      N8N_SSRF_ALLOWED_HOSTNAMES: hub
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_SAVE_ON_ERROR: none
+      EXECUTIONS_DATA_SAVE_ON_PROGRESS: "false"
+      EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS: "false"
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "168"
+      HUB_INTERNAL_URL: http://hub:4310
+    ports:
+      - "127.0.0.1:${N8N_LOCAL_PORT:-5678}:5678"
+    volumes:
+      - n8n-data:/home/node/.n8n
+      - ./workflows:/ultimate-workflows:ro
+    restart: unless-stopped
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      args:
+        HUB_API_URL: http://hub:4310
+    environment:
+      HUB_API_URL: http://hub:4310
+      HOSTNAME: 0.0.0.0
+      PORT: "3000"
+      NEXT_TELEMETRY_DISABLED: "1"
+    ports:
+      - "127.0.0.1:${HUB_WEB_PORT:-3000}:3000"
+    depends_on:
+      hub:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  hub-data:
+  n8n-data:

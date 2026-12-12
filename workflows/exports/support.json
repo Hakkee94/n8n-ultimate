@@ -1,0 +1,585 @@
+{
+  "id": "uaSupport0000001",
+  "name": "Ultimate • AI Customer Support",
+  "active": false,
+  "nodes": [
+    {
+      "id": "170db3fa-dab5-4c83-a09b-48b5a853ab37",
+      "name": "Receive request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -200,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ultimate-support",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "notes": "Поиск по базе знаний и подготовка ответа. Срочные запросы передаются человеку.",
+      "webhookId": "e5bf44a2-88c4-4404-a1ef-ca2828939b5e",
+      "credentials": {
+        "jwtAuth": {
+          "id": "uaJwt00000000001",
+          "name": "Ultimate • Webhook signature"
+        }
+      }
+    },
+    {
+      "id": "1eb26967-15d3-4005-a96f-12b04c05977e",
+      "name": "Validate envelope",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        60,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "15fe519f-6310-47d2-ae69-8e00e5f62986",
+              "leftValue": "={{ !!(\n  ($json.body !== null && typeof $json.body === 'object' && !Array.isArray($json.body)) &&\n  ($json.jwtPayload !== null && typeof $json.jwtPayload === 'object' && !Array.isArray($json.jwtPayload)) &&\n  $json.jwtPayload.runId === $json.body.runId &&\n  $json.jwtPayload.workflowId === $json.body.workflowId &&\n  Number.isInteger($json.jwtPayload.iat) &&\n  Number.isInteger($json.jwtPayload.exp) &&\n  $json.jwtPayload.exp === $json.jwtPayload.iat + 60 &&\n  $json.body.workflowId === 'support' &&\n  typeof $json.body.runId === 'string' &&\n  /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test($json.body.runId) &&\n  ($json.body.input !== null && typeof $json.body.input === 'object' && !Array.isArray($json.body.input)) &&\n  typeof $json.body.input.text === 'string' &&\n  $json.body.input.text.length <= 32000 &&\n  $json.body.input.text.trim().length > 0 &&\n  Object.keys($json.body.input).every(k => [\"text\",\"title\",\"email\",\"mimeType\",\"fileName\"].includes(k)) &&\n  ($json.body.input.title === undefined || (typeof $json.body.input.title === 'string' && $json.body.input.title.length <= 240)) &&\n  ($json.body.input.email === undefined || (typeof $json.body.input.email === 'string' && $json.body.input.email.length <= 254)) &&\n  ($json.body.input.mimeType === undefined || (typeof $json.body.input.mimeType === 'string' && $json.body.input.mimeType.length <= 100)) &&\n  ($json.body.input.fileName === undefined || (typeof $json.body.input.fileName === 'string' && $json.body.input.fileName.length <= 255))\n) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "notes": "Сверяем подписанный JWT с ID запуска и типом операции. Проверяем размер полей до обращения к сервису."
+    },
+    {
+      "id": "731bbaee-5aa1-4ce7-a45d-661a7c9f5bf8",
+      "name": "Invalid request",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        310,
+        340
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"error\":\"Invalid workflow request\"}",
+        "options": {
+          "responseCode": 400,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Hub-Stage",
+                "value": "rejected"
+              }
+            ]
+          }
+        }
+      },
+      "notes": "Отказ до обращения к модели. Не отражаем содержимое запроса."
+    },
+    {
+      "id": "d1aacd09-b8d6-498e-a78b-23ea316da3d0",
+      "name": "Priority case?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        320,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "18523c18-9deb-482a-abcc-5a8cf286e528",
+              "leftValue": "={{ /срочн|немедлен|критич|двойн[а-яё]* списан|дважды|блокиров|потер[яе]л[аи]? доступ|urgent|critical|charged twice|double charge|locked out/i.test($json.body.input.text) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "notes": "Срочные обращения, повторное списание или блокировка требуют проверки независимо от прогноза модели."
+    },
+    {
+      "id": "66f6bc85-a51a-4971-a76d-8d643ef6c497",
+      "name": "Route priority",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        580,
+        -140
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9529975a-ed47-4eae-acbc-28f0f933f0b3",
+              "name": "runId",
+              "type": "string",
+              "value": "={{ $json.body.runId }}"
+            },
+            {
+              "id": "9178ca48-945f-42ac-a9a4-3f49d77742a4",
+              "name": "workflowId",
+              "type": "string",
+              "value": "support"
+            },
+            {
+              "id": "d3a95dbb-4198-41a0-a61e-b498d8dae0f9",
+              "name": "input",
+              "type": "object",
+              "value": "={{ $json.body.input }}"
+            },
+            {
+              "id": "d7ee4ed8-de34-45d5-a666-d6f1973b423c",
+              "name": "context",
+              "type": "object",
+              "value": "={{ { route: 'priority' } }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "notes": "Маршрут: priority. Не пересылаем заголовки, входящий context и URL. Оригинальный input сверяется с журналом Hub."
+    },
+    {
+      "id": "7f1e99f3-8557-4a9a-ae15-1f84498446ff",
+      "name": "Route standard",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        580,
+        100
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ef867688-8fd4-43fa-a490-18e4e770ba4d",
+              "name": "runId",
+              "type": "string",
+              "value": "={{ $json.body.runId }}"
+            },
+            {
+              "id": "c9613536-27d8-4ed2-a8ac-852880e424a9",
+              "name": "workflowId",
+              "type": "string",
+              "value": "support"
+            },
+            {
+              "id": "96a933aa-fa28-490c-a517-256e13f45a68",
+              "name": "input",
+              "type": "object",
+              "value": "={{ $json.body.input }}"
+            },
+            {
+              "id": "fda6fb98-8973-43a0-a235-a14aec627b48",
+              "name": "context",
+              "type": "object",
+              "value": "={{ { route: 'standard' } }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "notes": "Маршрут: standard. Не пересылаем заголовки, входящий context и URL. Оригинальный input сверяется с журналом Hub."
+    },
+    {
+      "id": "f1410779-dd5f-4d19-ad81-f9cc89a02d84",
+      "name": "Process task",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        840,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:4310/internal/process",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 35000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "notes": "Поиск по базе знаний и подготовка ответа. Срочные запросы передаются человеку. Один POST без повтора: после тайм-аута состояние операции может быть неизвестно.",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "uaHeader00000001",
+          "name": "Ultimate • Hub header"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
+    },
+    {
+      "id": "9491cfe5-82a2-4fc2-a225-30f406e96e81",
+      "name": "Task unavailable",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1090,
+        340
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"error\":\"Task service unavailable\"}",
+        "options": {
+          "responseCode": 502,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Hub-Stage",
+                "value": "failed"
+              }
+            ]
+          }
+        }
+      },
+      "notes": "Сбой HTTP или тайм-аут. Не передаём тело внутренней ошибки и заголовки."
+    },
+    {
+      "id": "955168d8-b4cd-488e-a6ed-569e6c1dbc41",
+      "name": "Validate result",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "3a043822-3c4c-4c10-a566-d9b093d53319",
+              "leftValue": "={{ !!(\n  $json.statusCode === 200 &&\n  ($json.body !== null && typeof $json.body === 'object' && !Array.isArray($json.body)) &&\n  ($json.body.output !== null && typeof $json.body.output === 'object' && !Array.isArray($json.body.output)) &&\n  typeof $json.body.output.summary === 'string' &&\n  ($json.body.output.ai !== null && typeof $json.body.output.ai === 'object' && !Array.isArray($json.body.output.ai)) &&\n  typeof $json.body.output.ai.mode === 'string' &&\n  typeof $json.body.needsApproval === 'boolean' &&\n  ($json.body.steps === undefined || Array.isArray($json.body.steps)) &&\n  typeof $json.body.output.priority === 'string' &&\n  typeof $json.body.output.draft === 'string' &&\n  Array.isArray($json.body.output.sources) &&\n  typeof $json.body.output.escalated === 'boolean' &&\n  ($json.body.needsApproval || (!$json.body.output.escalated && !/срочн|немедлен|критич|двойн[а-яё]* списан|дважды|блокиров|потер[яе]л[аи]? доступ|urgent|critical|charged twice|double charge|locked out/i.test($('Receive request').first().json.body.input.text) && $json.body.output.sources.length === 1 && $json.body.output.sources[0] && typeof $json.body.output.sources[0].excerpt === 'string' && $json.body.output.sources[0].excerpt.trim().length > 0 && $json.body.output.draft.includes($json.body.output.sources[0].excerpt)))\n) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "notes": "Без проверки оператора допустим только несрочный ответ с дословной выдержкой из одного источника."
+    },
+    {
+      "id": "fe2dfdf4-edda-496f-a7d9-366ad4d610cc",
+      "name": "Invalid result",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1360,
+        340
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"error\":\"Invalid task result\"}",
+        "options": {
+          "responseCode": 502,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Hub-Stage",
+                "value": "failed"
+              }
+            ]
+          }
+        }
+      },
+      "notes": "Ответ не соответствует контракту. Не возвращаем непроверенные данные."
+    },
+    {
+      "id": "93769233-89a1-47b8-a44b-187292753981",
+      "name": "Needs approval?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1360,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "bf5c9455-79bd-45f2-a376-1725c1b96531",
+              "leftValue": "={{ $json.body.needsApproval }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "notes": "Hub сохраняет состояние и решение оператора. n8n не держит HTTP-соединение до решения."
+    },
+    {
+      "id": "e613149b-8da3-4423-a1d1-a1d609661ed0",
+      "name": "Return for review",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1620,
+        -140
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.body }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Hub-Stage",
+                "value": "pending_approval"
+              }
+            ]
+          }
+        }
+      },
+      "notes": "Требуется решение в Hub. Никакой отправки во внешнюю систему."
+    },
+    {
+      "id": "5b514a84-b31f-4ef7-a651-0e101411b4c2",
+      "name": "Return result",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1620,
+        140
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.body }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Hub-Stage",
+                "value": "succeeded"
+              }
+            ]
+          }
+        }
+      },
+      "notes": "Возвращаем только проверенное тело, без служебных заголовков."
+    }
+  ],
+  "connections": {
+    "Receive request": {
+      "main": [
+        [
+          {
+            "node": "Validate envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate envelope": {
+      "main": [
+        [
+          {
+            "node": "Priority case?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Invalid request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Priority case?": {
+      "main": [
+        [
+          {
+            "node": "Route priority",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Route standard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route priority": {
+      "main": [
+        [
+          {
+            "node": "Process task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route standard": {
+      "main": [
+        [
+          {
+            "node": "Process task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process task": {
+      "main": [
+        [
+          {
+            "node": "Validate result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Task unavailable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate result": {
+      "main": [
+        [
+          {
+            "node": "Needs approval?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Invalid result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs approval?": {
+      "main": [
+        [
+          {
+            "node": "Return for review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  }
+}

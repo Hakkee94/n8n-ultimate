@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Интерактивная демонстрация n8n Ultimate на вымышленных примерах: шесть процессов, источники и ручное согласование.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>n8n Ultimate · Интерактивное демо</title>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./demo.css">
+<script type="module" src="./demo.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">К демонстрации</a>
+<header><div class="top">
+<a class="brand" href="./"><img src="./icon.svg" width="38" height="38" alt=""><span><strong>n8n Ultimate</strong><small>AI Business Automation Hub</small></span></a>
+<a class="source" href="https://github.com/Hakkee94/n8n-ultimate">Исходный код</a>
+</div></header>
+<main id="main">
+<section class="hero">
+<div><span class="kicker">ИНТЕРАКТИВНОЕ ДЕМО</span>
+<h1>От заявки до решения</h1>
+<p>Пройди один из шести процессов и посмотри, на каких данных основан результат и где решение принимает человек.</p></div>
+<p class="notice"><b>Режим симуляции</b>На GitHub Pages работают только готовые вымышленные примеры. Нет n8n, модели, вебхуков, серверной базы или отправки писем.</p>
+</section>
+<noscript><p class="notice">Для просмотра сценариев требуется JavaScript. Исходный код и инструкция запуска доступны в репозитории.</p></noscript>
+<section class="workspace" aria-label="Демонстрационный кабинет">
+<nav aria-label="Процессы"><h2>Автоматизации <span>06</span></h2><div id="workflows"></div></nav>
+<section id="panel" class="panel" aria-label="Активный сценарий">
+<div class="panel-head"><span class="kicker" id="tag"></span><h2 id="title"></h2><p id="description"></p></div>
+<div class="grid">
+<section class="card"><h3>Входные данные</h3><label for="scenario">Готовый пример</label><select id="scenario"></select><pre id="input"></pre><button id="run" class="primary" type="button">Запустить пример</button></section>
+<section class="card"><h3>Маршрут</h3><p>Упрощённое представление графа</p><ol id="trace"></ol></section>
+</div>
+<section class="card result" aria-labelledby="out-title"><div class="out-head"><h3 id="out-title">Результат примера</h3><span class="state" id="state" aria-live="polite">Не запущен</span></div><div id="output"></div>
+<div id="review" hidden><button type="button" class="primary" id="approve">Одобрить локально</button><button type="button" class="secondary" id="reject">Отклонить</button></div><p id="decision" role="status"></p></section>
+</section>
+</section>
+<footer>Хочешь запустить реальные графы n8n? <a href="https://github.com/Hakkee94/n8n-ultimate/blob/main/QUICK_START.md">Инструкция локального запуска</a>.</footer>
+</main>
+</body></html>
